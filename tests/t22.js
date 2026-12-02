@@ -1,0 +1,34 @@
+const { chromium, devices } = require('playwright');
+const out = process.argv[2];
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const ctx = await b.newContext({ ...devices['iPhone 13'] });
+  await ctx.clock.install({ time: new Date(2026, 10, 30, 8, 5) });
+  const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto('file://' + require('path').resolve(__dirname, '../index.html') + '');
+  await p.evaluate(() => localStorage.setItem('cute-planner-v1', JSON.stringify({ profile: { toured: true } })));
+  await p.reload();
+  await p.click('#add-fab'); await p.click('[data-addwhat="plant"]');
+  await p.fill('#garden-name', 'Mateo'); await p.selectOption('#garden-type', 'tomato'); await p.fill('#garden-last', '2026-11-28');
+  console.log('before photo:', await p.textContent('#garden-photo-label'), '| remove hidden:', await p.$eval('#garden-photo-remove', e => e.hidden));
+  await p.setInputFiles('#garden-photo-input', out + '/tomato.jpg'); await p.waitForTimeout(600);
+  console.log('after photo:', await p.textContent('#garden-photo-label'), '| remove hidden:', await p.$eval('#garden-photo-remove', e => e.hidden));
+  await p.screenshot({ path: out + '/photo-edit.png' });
+  await p.click('#garden-form button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('#add-fab'); await p.click('[data-addwhat="plant"]');
+  await p.fill('#garden-name', 'String of hearts'); await p.selectOption('#garden-type', 'hearts'); await p.fill('#garden-last', '2026-11-10');
+  await p.setInputFiles('#garden-photo-input', out + '/hearts.png'); await p.waitForTimeout(600);
+  await p.click('#garden-form button[type=submit]'); await p.waitForTimeout(300);
+  await p.click('#add-fab'); await p.click('[data-addwhat="plant"]');
+  await p.fill('#garden-name', 'Beza'); await p.selectOption('#garden-type', 'basil'); await p.fill('#garden-last', '2026-11-27');
+  await p.click('#garden-form button[type=submit]'); await p.waitForTimeout(300);
+  const sizes = await p.evaluate(() => JSON.parse(localStorage.getItem('cute-planner-v1')).plants.map(pl => `${pl.name}: ${pl.photo ? Math.round(pl.photo.length / 1024) + 'KB' : 'no photo'}`));
+  console.log('stored:', sizes.join(' | '));
+  await p.evaluate(() => document.getElementById('garden-card').scrollIntoView({ block: 'center' })); await p.waitForTimeout(400);
+  await p.screenshot({ path: out + '/photo-today.png' });
+  // edit: remove photo
+  await p.click('[data-garden-manage]'); await p.click('#garden-list [data-garden-edit] >> nth=0');
+  await p.click('#garden-photo-remove'); await p.click('#garden-form button[type=submit]');
+  console.log('after remove:', await p.evaluate(() => JSON.parse(localStorage.getItem('cute-planner-v1')).plants.map(pl => pl.name + ':' + (pl.photo ? 'photo' : 'none')).join(' ')));
+  console.log('errors', errs); await b.close();
+})();
