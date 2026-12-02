@@ -56,7 +56,7 @@ One-liner: `V=$(date +%Y%m%d%H%M); sed -i -E "s/(style\.css|app\.js)\?v=[0-9]+/\
 
 ## How to work
 - **Editing:** small, exact find-and-replace patches. `node --check app.js` after JS edits.
-- **Testing:** `bash tests/run-all.sh`. Every line should end `errors []`. Tests use Playwright's iPhone 13 profile and fake clocks. Old tests sometimes need a wait added after a tick, because ticked items now fade out over 0.55 s.
+- **Testing:** `bash tests/run-all.sh`. Every line should end `errors []`. Tests use Playwright's iPhone 13 profile and fake clocks. Old tests sometimes need a wait added after a tick, because ticked items now fade out over 0.55 s. A few early tests (e.g. `test.js`, `t3.js`, `t4.js`) use the real date and were written in late Nov 2026, so they can fail on dates they don't expect. Fix them by adding `await ctx.clock.install({ time: new Date(2026, 10, 27, 9, 0) })` as in the newer tests.
 - **Look at screenshots** (saved in `tests/out/`) after visual changes, in more than one look.
 - The sandbox can't open the live github.io site, so verify locally.
 - Commit messages explain what changed and why.
